@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ProductCard } from '@/components/ProductCard'
 import { ProductFilters } from '@/components/ProductFilters'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import type { Product, FilterOptions } from '@/types/product'
 import { getProducts } from '@/lib/api'
+import { useFilteredProducts } from '@/hooks/useFilteredProducts'
 
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([])
@@ -17,6 +18,7 @@ export default function Home() {
     maxPrice: undefined,
     inStock: undefined,
   })
+  const filteredProduct = useFilteredProducts(products, filters);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -35,35 +37,9 @@ export default function Home() {
     fetchProducts()
   }, [])
 
-  // BUG: This filtering logic has performance issues and incorrect logic
   useEffect(() => {
-    let filtered = [...products]
-    
-    // Inefficient: Creates new array on every render
-    filtered = products.filter(product => {
-      if (filters.category && product.category !== filters.category) {
-        return false
-      }
-      
-      // BUG: Logic error - should be inclusive of min/max prices
-      if (filters.minPrice && product.price < filters.minPrice) {
-        return false
-      }
-      if (filters.maxPrice && product.price > filters.maxPrice) {
-        return false
-      }
-      
-      // BUG: This condition is backwards
-      if (filters.inStock !== undefined) {
-        if (filters.inStock && product.stock <= 0) return false
-        if (!filters.inStock && product.stock > 0) return false
-      }
-      
-      return true
-    })
-    
-    setFilteredProducts(filtered)
-  }, [filters, products])
+    setFilteredProducts(filteredProduct)
+  }, [filteredProduct])
 
   if (loading) {
     return <LoadingSpinner />
@@ -77,9 +53,9 @@ export default function Home() {
           Showing {filteredProducts.length} of {products.length} products
         </div>
       </div>
-      
+
       <ProductFilters filters={filters} onFiltersChange={setFilters} />
-      
+
       {filteredProducts.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-gray-500">No products found matching your criteria.</p>

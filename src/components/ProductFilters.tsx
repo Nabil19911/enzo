@@ -1,6 +1,6 @@
 'use client'
 
-import { ChangeEvent } from 'react'
+import { ChangeEvent, useCallback, useMemo } from 'react'
 import type { FilterOptions, ProductCategory } from '@/types/product'
 
 interface ProductFiltersProps {
@@ -10,7 +10,7 @@ interface ProductFiltersProps {
 
 const categories: ProductCategory[] = [
   'Electronics',
-  'Clothing', 
+  'Clothing',
   'Books',
   'Home & Garden',
   'Sports',
@@ -21,15 +21,27 @@ const categories: ProductCategory[] = [
 
 // BUG: This component has performance and UX issues
 export function ProductFilters({ filters, onFiltersChange }: ProductFiltersProps) {
-  
+
+  const summaryText = useMemo(() => {
+    const parts = [];
+
+    if (filters.category) parts.push(`Category: ${filters.category}`);
+    if (filters.minPrice) parts.push(`Min: $${filters.minPrice}`);
+    if (filters.maxPrice) parts.push(`Max: $${filters.maxPrice}`);
+    if (filters.inStock !== undefined)
+      parts.push(filters.inStock ? 'In Stock' : 'Out of Stock');
+
+    return parts.join(' • ');
+  }, [filters.category, filters.minPrice, filters.maxPrice, filters.inStock]);
+
   // BUG: These handlers recreate functions on every render
-  const handleCategoryChange = (e: ChangeEvent<HTMLSelectElement>) => {
+  const handleCategoryChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
     onFiltersChange({
       ...filters,
       category: e.target.value
     })
-  }
-  
+  }, [])
+
   const handleMinPriceChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     onFiltersChange({
@@ -37,7 +49,7 @@ export function ProductFilters({ filters, onFiltersChange }: ProductFiltersProps
       minPrice: value ? parseFloat(value) : undefined
     })
   }
-  
+
   const handleMaxPriceChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     onFiltersChange({
@@ -45,29 +57,29 @@ export function ProductFilters({ filters, onFiltersChange }: ProductFiltersProps
       maxPrice: value ? parseFloat(value) : undefined
     })
   }
-  
+
   const handleStockChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value
     let inStock: boolean | undefined = undefined
     if (value === 'true') inStock = true
     if (value === 'false') inStock = false
-    
+
     onFiltersChange({
       ...filters,
       inStock
     })
   }
-  
+
   // BUG: Reset function doesn't properly clear all filters
   const handleReset = () => {
     onFiltersChange({
       category: '',
       minPrice: undefined,
       maxPrice: undefined,
-      inStock: true, // BUG: Should be undefined
+      inStock: undefined, // BUG: Should be undefined
     })
   }
-  
+
   return (
     <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
       <div className="flex flex-col lg:flex-row lg:items-end lg:space-x-4 space-y-4 lg:space-y-0">
@@ -89,7 +101,7 @@ export function ProductFilters({ filters, onFiltersChange }: ProductFiltersProps
             ))}
           </select>
         </div>
-        
+
         <div className="flex-1">
           <label htmlFor="min-price" className="block text-sm font-medium text-gray-700 mb-1">
             Min Price
@@ -105,7 +117,7 @@ export function ProductFilters({ filters, onFiltersChange }: ProductFiltersProps
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           />
         </div>
-        
+
         <div className="flex-1">
           <label htmlFor="max-price" className="block text-sm font-medium text-gray-700 mb-1">
             Max Price
@@ -121,7 +133,7 @@ export function ProductFilters({ filters, onFiltersChange }: ProductFiltersProps
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           />
         </div>
-        
+
         <div className="flex-1">
           <label htmlFor="stock-filter" className="block text-sm font-medium text-gray-700 mb-1">
             Availability
@@ -137,7 +149,7 @@ export function ProductFilters({ filters, onFiltersChange }: ProductFiltersProps
             <option value="false">Out of Stock Only</option>
           </select>
         </div>
-        
+
         <div className="flex-shrink-0">
           {/* BUG: Button lacks proper accessibility attributes */}
           <button
@@ -149,13 +161,10 @@ export function ProductFilters({ filters, onFiltersChange }: ProductFiltersProps
           </button>
         </div>
       </div>
-      
+
       {/* BUG: This summary text updates too frequently and causes unnecessary re-renders */}
       <div className="mt-3 text-xs text-gray-500">
-        {filters.category && `Category: ${filters.category}`}
-        {filters.minPrice && ` • Min: $${filters.minPrice}`}
-        {filters.maxPrice && ` • Max: $${filters.maxPrice}`}
-        {filters.inStock !== undefined && ` • ${filters.inStock ? 'In Stock' : 'Out of Stock'}`}
+        {summaryText}
       </div>
     </div>
   )
